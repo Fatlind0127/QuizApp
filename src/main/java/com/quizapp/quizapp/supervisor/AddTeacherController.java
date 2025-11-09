@@ -5,6 +5,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import com.quizapp.quizapp.auth.AuthService;
+import com.quizapp.quizapp.auth.PasswordService;
 import com.quizapp.quizapp.user.User;
 import com.quizapp.quizapp.user.UserRepository;
 
@@ -16,10 +17,12 @@ public class AddTeacherController {
 
     private final AuthService authService;
     private final UserRepository userRepository;
+    private final PasswordService passwordService;
 
-    public AddTeacherController(AuthService authService, UserRepository userRepository) {
+    public AddTeacherController(AuthService authService, UserRepository userRepository, PasswordService passwordService) {
         this.authService = authService;
         this.userRepository = userRepository;
+        this.passwordService = passwordService;
     }
 
     // Show form
@@ -74,7 +77,7 @@ public class AddTeacherController {
         teacher.setFullName(trimmedName);
         teacher.setEmail(email == null ? null : email.trim());
         teacher.setUsername(username);
-        teacher.setPassword(finalPassword); // NOTE: consider hashing later
+        teacher.setPassword(passwordService.hashPassword(finalPassword)); // Hash password before saving
         teacher.setRole(User.Role.ADMIN);
 
         userRepository.save(teacher);

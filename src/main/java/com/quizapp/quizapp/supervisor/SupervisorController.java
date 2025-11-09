@@ -2,7 +2,6 @@ package com.quizapp.quizapp.supervisor;
 
 import java.io.FileWriter;
 import java.io.IOException;
-import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quizapp.quizapp.auth.AuthService;
+import com.quizapp.quizapp.auth.PasswordService;
 import com.quizapp.quizapp.domain.Quiz;
 import com.quizapp.quizapp.repository.QuizRepository;
 import com.quizapp.quizapp.user.User;
@@ -31,17 +31,17 @@ public class SupervisorController {
     private final AuthService authService;
     private final UserRepository userRepository;
     private final QuizRepository quizRepository;
+    private final PasswordService passwordService;
     
 
     private static int idCounter = 1;
-    private final SecureRandom random = new SecureRandom();
-    private final String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
 
     public SupervisorController(AuthService authService, UserRepository userRepository,
-                                QuizRepository quizRepository) {
+                                QuizRepository quizRepository, PasswordService passwordService) {
         this.authService = authService;
         this.userRepository = userRepository;
         this.quizRepository = quizRepository;
+        this.passwordService = passwordService;
         
         System.out.println("SupervisorController initialized");
     }
@@ -82,7 +82,7 @@ public class SupervisorController {
             @RequestParam("className") String className,
             @RequestParam("name") List<String> names,
             @RequestParam("surname") List<String> surnames,
-            Map<String, Object> model
+            Model model
     ) throws IOException {
 
         System.out.println("POST /add-student called");
@@ -91,7 +91,7 @@ public class SupervisorController {
         System.out.println("Surnames: " + surnames);
 
         if (names.size() != surnames.size()) {
-            model.put("error", "Names and surnames count do not match.");
+            model.addAttribute("error", "Names and surnames count do not match.");
             return "supervisor/add-student";
         }
 
@@ -102,9 +102,13 @@ public class SupervisorController {
             String lastName = surnames.get(i).trim();
             if (firstName.isEmpty() || lastName.isEmpty()) continue;
 
+            // Username: firstInitial.lastname (e.g., "f.hamza" for Fatlind Hamza)
             String username = (firstName.substring(0, 1).toLowerCase() + "." + lastName.toLowerCase()).replaceAll("\\s+", "");
             username = ensureUniqueUsername(username);
-            String password = generateSecurePassword(8);
+            
+            // Password: lastNameInitial.firstname (e.g., "h.fatlind" for Fatlind Hamza)
+            String lastNameFirstInitial = lastName.substring(0, 1).toLowerCase();
+            String password = (lastNameFirstInitial + "." + firstName.toLowerCase()).replaceAll("\\s+", "");
 
             System.out.println("Creating student: " + firstName + " " + lastName);
             System.out.println("Username: " + username + ", Password: " + password);
@@ -112,7 +116,7 @@ public class SupervisorController {
             User student = new User();
             student.setFullName(firstName + " " + lastName);
             student.setUsername(username);
-            student.setPassword(password);
+            student.setPassword(passwordService.hashPassword(password)); // Hash password before saving
             student.setRole(User.Role.STUDENT);
             student.setEmail(null);
             student.setClassName(className);
@@ -122,7 +126,6 @@ public class SupervisorController {
                 System.out.println("Saved student with ID: " + saved.getId());
             } catch (Exception e) {
                 System.err.println("Error saving student: " + e.getMessage());
-                e.printStackTrace();
             }
 
             Map<String, Object> studentJson = new HashMap<>();
@@ -137,8 +140,8 @@ public class SupervisorController {
         ObjectMapper mapper = new ObjectMapper();
         mapper.writerWithDefaultPrettyPrinter().writeValue(new FileWriter("students.json"), studentsJsonList);
 
-        model.put("message", "Students saved to database and students.json!");
-        model.put("students", studentsJsonList);
+        model.addAttribute("message", "Students saved to database and students.json!");
+        model.addAttribute("students", studentsJsonList);
 
         return "supervisor/add-student-result";
     }
@@ -169,14 +172,6 @@ public class SupervisorController {
     }
 
 
-
-    private String generateSecurePassword(int length) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < length; i++) {
-            sb.append(chars.charAt(random.nextInt(chars.length())));
-        }
-        return sb.toString();
-    }
 
     private String ensureUniqueUsername(String base) {
         String candidate = base;

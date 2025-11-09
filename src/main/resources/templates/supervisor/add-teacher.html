@@ -11,8 +11,6 @@
         margin: 24px;
       }
       .card {
-        max-width: 640px;
-        margin: 0 auto;
         background: #fff;
         padding: 22px;
         border: 1px solid #e5e7eb;
@@ -43,8 +41,7 @@
         font-weight: 600;
       }
       .msg {
-        max-width: 640px;
-        margin: 0 auto 12px;
+        margin-bottom: 12px;
         font-size: 14px;
       }
       .err {
@@ -53,13 +50,34 @@
       .ok {
         color: #065f46;
       }
+      .back-btn {
+        display: inline-block;
+        padding: 8px 16px;
+        margin-bottom: 16px;
+        background: #f3f4f6;
+        color: #111;
+        text-decoration: none;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      .back-btn:hover {
+        background: #e5e7eb;
+      }
+      .container {
+        max-width: 640px;
+        margin: 0 auto;
+      }
     </style>
   </head>
   <body>
-    <div th:if="${error}" class="msg err" th:text="${'Error: ' + error}"></div>
-    <div th:if="${success}" class="msg ok">Teacher created successfully.</div>
+    <div class="container">
+      <a href="/supervisor/dashboard" class="back-btn">← Back to Dashboard</a>
+      
+      <div th:if="${error}" class="msg err" th:text="${'Error: ' + error}"></div>
+      <div th:if="${success}" class="msg ok">Teacher created successfully.</div>
 
-    <div class="card">
+      <div class="card">
       <form method="post" action="/supervisor/add-teacher">
         <!-- CSRF token (safe even if security is off) -->
         <input
@@ -114,6 +132,7 @@
 
         <button type="submit">Create</button>
       </form>
+    </div>
     </div>
   </body>
 </html>

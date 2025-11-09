@@ -10,14 +10,16 @@ import jakarta.servlet.http.HttpSession;
 @Service
 public class AuthService {
     private final UserRepository userRepository;
+    private final PasswordService passwordService;
 
-    public AuthService(UserRepository userRepository) {
+    public AuthService(UserRepository userRepository, PasswordService passwordService) {
         this.userRepository = userRepository;
+        this.passwordService = passwordService;
     }
 
     public User authenticate(String username, String password) {
         User user = userRepository.findByUsername(username).orElse(null);
-        if (user != null && user.getPassword().equals(password)) {
+        if (user != null && passwordService.verifyPassword(password, user.getPassword())) {
             return user;
         }
         return null;
